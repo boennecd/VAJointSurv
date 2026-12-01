@@ -1,3 +1,4 @@
+^AGENTS[.]md$
 ^.*\.Rproj$
 ^\.Rproj\.user$
 ^vignettes/VAJointSurv\.Rmd
