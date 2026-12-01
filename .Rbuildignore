@@ -6,7 +6,7 @@
 ^vignettes/man/*
 ^LICENSE\.md$
 ^TODO\.md$
-^benchmark/*
+^^benchmark$$
 ^create-vignette\.R
 ^\.github$
 ^tests/testthat/Rplots\.pdf

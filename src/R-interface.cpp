@@ -1203,6 +1203,17 @@ class ph_model {
   survival::expected_cum_hazzard cum_haz;
 
   std::array<size_t, 2> const n_wmem_v;
+  std::vector<double> const quad_nodes, quad_weights;
+  std::vector<double> cached_expansions;
+
+  survival::node_weight quad_rule() const {
+    return {quad_nodes.data(), quad_weights.data(),
+            static_cast<vajoint_uint>(quad_nodes.size())};
+  }
+
+  size_t cache_stride() const {
+    return (quad_nodes.size() + 1) * expansion->n_basis();
+  }
 
   double lb(vajoint_uint const idx) const{
     return *surv.col(idx);
@@ -1215,8 +1226,7 @@ class ph_model {
   }
 
   template<class T>
-  T eval(T const * param, survival::node_weight const &quad_rule,
-           vajoint_uint const start, vajoint_uint const end,
+  T eval(T const * param, vajoint_uint const start, vajoint_uint const end,
            T * T_mem, double * wk_mem, double const va_var_in) const{
 
     T const * const fixef{param},
@@ -1226,21 +1236,30 @@ class ph_model {
     T association{0};
     T va_mean(0);
     T va_var(va_var_in);
+    auto const rule = quad_rule();
+    vajoint_uint const n_basis{expansion->n_basis()};
+    size_t const stride{cache_stride()};
     for(vajoint_uint i = start; i < end; ++i){
+      double const *cached = cached_expansions.empty() ?
+        nullptr : cached_expansions.data() + stride * i;
+
       // the hazard term
       if(event(i) > 0){
         out -= cfaad::dotProd(Z.col(i), Z.col(i) + Z.n_rows(), fixef);
-        (*expansion)(wk_mem, wk_mem + expansion->n_basis(), ub(i),
-                     fixef_design_varying.col(i));
-        out -= cfaad::dotProd
-          (wk_mem, wk_mem + expansion->n_basis(), fixef_vary);
+        double const *basis{cached};
+        if(!cached){
+          (*expansion)(wk_mem, wk_mem + n_basis, ub(i),
+                       fixef_design_varying.col(i));
+          basis = wk_mem;
+        }
+        out -= cfaad::dotProd(basis, basis + n_basis, fixef_vary);
       }
 
       // the cumulative hazard term
       out += cum_haz
-        (quad_rule, lb(i), ub(i), Z.col(i), fixef_design_varying.col(i),
+        (rule, lb(i), ub(i), Z.col(i), fixef_design_varying.col(i),
          rng_design_varying.col(i), fixef, fixef_vary, &association, &va_mean,
-         &va_var, T_mem, wk_mem, nullptr);
+         &va_var, T_mem, wk_mem, cached ? cached + n_basis : nullptr);
     }
 
     return out;
@@ -1251,7 +1270,9 @@ public:
     (joint_bases::basisMixin const * expansion_in, simple_mat<double> const &Z,
      simple_mat<double> const &fixef_design_varying,
      simple_mat<double> const &rng_design_varying,
-     simple_mat<double> const &surv, bool const with_frailty):
+     simple_mat<double> const &surv, bool const with_frailty,
+     NumericVector const &nodes, NumericVector const &weights,
+     bool const cache_expansions):
   expansion{expansion_in->clone()}, Z{Z},
   fixef_design_varying{fixef_design_varying},
   rng_design_varying{rng_design_varying},
@@ -1260,8 +1281,31 @@ public:
           std::vector<std::vector<int> >{}, with_frailty},
   n_wmem_v{cum_haz.n_wmem()[0],
            std::max(cum_haz.n_wmem()[1],
-                    expansion->n_wmem() + expansion->n_basis())}
-  { }
+                    expansion->n_wmem() + expansion->n_basis())},
+  quad_nodes(nodes.begin(), nodes.end()),
+  quad_weights(weights.begin(), weights.end())
+  {
+    if(!cache_expansions || expansion->n_basis() == 0)
+      return;
+
+    size_t const stride{cache_stride()};
+    if(Z.n_cols() > cached_expansions.max_size() / stride)
+      throw std::length_error("survival starting value cache is too large");
+    cached_expansions.resize(stride * Z.n_cols());
+    std::vector<double> work(expansion->n_wmem());
+    auto const rule = quad_rule();
+    for(vajoint_uint i = 0; i < Z.n_cols(); ++i){
+      // Each column holds the event-time basis followed by the node bases.
+      double *column = cached_expansions.data() + stride * i;
+      if(event(i) > 0)
+        cum_haz.cache_expansion_at(ub(i), column, work.data(),
+                                   fixef_design_varying.col(i),
+                                   rng_design_varying.col(i));
+      cum_haz.cache_expansions(lb(i), ub(i), column + expansion->n_basis(),
+                              work.data(), rule, fixef_design_varying.col(i),
+                              rng_design_varying.col(i));
+    }
+  }
 
   vajoint_uint n_params() const {
     return Z.n_rows() + expansion->n_basis();
@@ -1271,18 +1315,15 @@ public:
     return n_wmem_v;
   }
 
-  double eval(double const *param, survival::node_weight const &quad_rule,
-              double const va_var) const {
+  double eval(double const *param, double const va_var) const {
     double * const w1{wmem::get_double_mem(n_wmem()[0])},
            * const w2{wmem::get_double_mem(n_wmem()[1])};
-    double const out(eval(param, quad_rule, 0, Z.n_cols(), w1, w2, va_var));
+    double const out(eval(param, 0, Z.n_cols(), w1, w2, va_var));
     wmem::rewind_all();
     return out;
   }
 
-  double gr
-  (double const *param, double *gr,
-   survival::node_weight const &quad_rule, double const va_var) const {
+  double gr(double const *param, double *gr, double const va_var) const {
     Number::tape->clear();
     Number * const param_num{wmem::get_Number_mem(n_params())};
     cfaad::convertCollection(param, param + n_params(), param_num);
@@ -1296,7 +1337,7 @@ public:
       cfaad::putOnTape(param_num, param_num + n_params());
 
       vajoint_uint const inc{std::min<vajoint_uint>(Z.n_cols() - i, 256)};
-      Number res = eval(param_num, quad_rule, i, i + inc, w1, w2, va_var);
+      Number res = eval(param_num, i, i + inc, w1, w2, va_var);
       i += inc;
       res.propagateToStart();
       out += res.value();
@@ -1315,7 +1356,7 @@ public:
 List ph_ll
   (List time_fixef, NumericMatrix Z, NumericMatrix surv,
    bool const with_frailty, NumericMatrix fixef_design_varying,
-   NumericMatrix rng_design_varying){
+   NumericMatrix rng_design_varying, List quad_rule, bool const cache_expansions){
   profiler pp("ph_ll");
 
   auto expansion = basis_from_list(time_fixef);
@@ -1338,10 +1379,14 @@ List ph_ll
   if(rng_design_varying_sm.n_cols() != surv_sm.n_cols())
     throw std::invalid_argument("rng_design_varying_sm.n_cols() != surv_sm.n_cols()");
 
+  NumericVector nodes = quad_rule["node"], weights = quad_rule["weight"];
+  if(nodes.size() != weights.size())
+    throw std::invalid_argument("quadrature nodes and weights must have the same length");
+
   Rcpp::XPtr<ph_model> ptr
     (new ph_model
        (expansion.get(), Z_sm, fixef_design_varying_sm, rng_design_varying_sm,
-        surv_sm, with_frailty));
+        surv_sm, with_frailty, nodes, weights, cache_expansions));
   vajoint_uint const n_params = ptr->n_params();
 
   return List::create(Rcpp::_("n_params") = n_params,
@@ -1350,19 +1395,19 @@ List ph_ll
 
 // [[Rcpp::export(rng = false)]]
 double ph_eval
-  (SEXP ptr, NumericVector par, List quad_rule, double const va_var){
+  (SEXP ptr, NumericVector par, double const va_var){
   profiler pp("ph_eval");
 
   Rcpp::XPtr<ph_model> comp_obj(ptr);
   if(par.size() != static_cast<R_len_t>(comp_obj->n_params()))
     throw std::invalid_argument("par.size() != n_params");
 
-  return comp_obj->eval(&par[0], node_weight_from_list(quad_rule), va_var);
+  return comp_obj->eval(&par[0], va_var);
 }
 
 // [[Rcpp::export(rng = false)]]
 NumericVector ph_grad
-  (SEXP ptr, NumericVector par, List quad_rule, double const va_var){
+  (SEXP ptr, NumericVector par, double const va_var){
   profiler pp("ph_grad");
 
   Rcpp::XPtr<ph_model> comp_obj(ptr);
@@ -1371,6 +1416,6 @@ NumericVector ph_grad
 
   NumericVector out(comp_obj->n_params(), 0);
   out.attr("logLik") =
-    comp_obj->gr(&par[0], &out[0], node_weight_from_list(quad_rule), va_var);
+    comp_obj->gr(&par[0], &out[0], va_var);
   return out;
 }

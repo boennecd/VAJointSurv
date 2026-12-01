@@ -114,6 +114,27 @@ public:
 
     /// computes either Ux = y or U^Tx = y
     void solveU(double *x, const bool trans) const {
+        // Avoid BLAS call overhead for one or two observed markers.
+        if(n == 1){
+            if(trans || x[0] != 0)
+                x[0] /= factorization[0];
+            return;
+        }
+        if(n == 2){
+            // The packed upper triangle is (U(0,0), U(0,1), U(1,1)).
+            if(trans){
+                x[0] /= factorization[0];
+                x[1] = (x[1] - factorization[1] * x[0]) / factorization[2];
+            } else {
+                if(x[1] != 0){
+                    x[1] /= factorization[2];
+                    x[0] -= factorization[1] * x[1];
+                }
+                if(x[0] != 0)
+                    x[0] /= factorization[0];
+            }
+            return;
+        }
         char uplo{'U'},
           c_trans = trans ? 'T' : 'N',
              diag{'N'};

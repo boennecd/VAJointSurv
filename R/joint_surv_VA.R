@@ -51,13 +51,11 @@ check_n_threads <- function(object, n_threads){
 #' @param max_threads maximum number of threads to use.
 #' @param quad_rule list with nodes and weights for a quadrature rule for the
 #' integral from zero to one.
-#' @param cache_expansions \code{TRUE} if the expansions in the numerical
-#' integration in the survival parts of the lower bound should be cached (not
-#' recomputed). This requires more memory and may be an advantage
-#' particularly with
-#' expansions that take longer to compute (like \code{\link{ns_term}} and
-#' \code{\link{bs_term}}). The computation time may be worse particularly if
-#' you use more threads as the CPU cache is not well utilized.
+#' @param cache_expansions Set to \code{TRUE} to store basis expansions for
+#' numerical integration in survival starting values and the lower bound.
+#' Caching uses more memory. It can save time for spline terms such as
+#' \code{\link{ns_term}} and \code{\link{bs_term}}. With more threads, caching
+#' can increase computation time.
 #' @param gh_quad_rule list with two numeric vectors called node and weight
 #' with Gauss–Hermite quadrature nodes and weights to handle delayed entry.
 #' A low number of quadrature nodes and weights is used when \code{NULL} is
@@ -225,7 +223,8 @@ joint_ms_ptr <- function(markers = list(), survival_terms = list(),
   s_start_val <- lapply(
     # important that we pass the original survival_terms here
     survival_terms_org, surv_term_start_value,
-    quad_rule = quad_rule, va_var = def_frailty_var)
+    quad_rule = quad_rule, va_var = def_frailty_var,
+    cache_expansions = cache_expansions)
   for(i in seq_along(survival_terms)){
     start_val[indices$survival[[i]]$fixef] <- s_start_val[[i]]$fixef
     start_val[indices$survival[[i]]$fixef_vary] <- s_start_val[[i]]$fixef_vary
@@ -495,10 +494,21 @@ joint_ms_start_val <- function(
     n_va_params <- object$indices$n_va_params
     va_params_start <- object$indices$va_params_start
     n_ids <- (length(x) - va_params_start + 1L) / n_va_params
+    global_indices <- seq_len(length.out = va_params_start - 1L)
+    va_params <- res[-global_indices]
+    groups <- rep(x = seq_len(length.out = n_ids), each = n_va_params)
+
+    # A finite, positive scalar variance already has condition number one.
+    if(va_dim == 1L){
+      log_sd <- va_params[seq.int(from = 2L, to = length(x = va_params), by = 2L)]
+      sd <- exp(x = log_sd)
+      variance <- sd * sd
+      if(all(is.finite(x = variance) & variance > 0))
+        return(c(res[global_indices], unlist(x = split(x = va_params, f = groups))))
+    }
 
     new_va_par <- tapply(
-      res[-(1:(va_params_start - 1L))],
-      rep(1:n_ids, each = n_va_params), function(va_pars){
+      X = va_params, INDEX = groups, FUN = function(va_pars){
         va_cov <- .log_chol_inv(va_pars[-(1:va_dim)])
         eg <- eigen(va_cov)
         threshold <- 1e6
@@ -510,7 +520,7 @@ joint_ms_start_val <- function(
         return(c(va_pars[1:va_dim], .log_chol(va_cov)))
       })
 
-    c(res[1:(va_params_start - 1L)], unlist(new_va_par))
+    c(res[global_indices], unlist(x = new_va_par))
   }
 
   # optimizes the marker parameters

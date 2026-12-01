@@ -187,8 +187,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // ph_ll
-List ph_ll(List time_fixef, NumericMatrix Z, NumericMatrix surv, bool const with_frailty, NumericMatrix fixef_design_varying, NumericMatrix rng_design_varying);
-RcppExport SEXP _VAJointSurv_ph_ll(SEXP time_fixefSEXP, SEXP ZSEXP, SEXP survSEXP, SEXP with_frailtySEXP, SEXP fixef_design_varyingSEXP, SEXP rng_design_varyingSEXP) {
+List ph_ll(List time_fixef, NumericMatrix Z, NumericMatrix surv, bool const with_frailty, NumericMatrix fixef_design_varying, NumericMatrix rng_design_varying, List quad_rule, bool const cache_expansions);
+RcppExport SEXP _VAJointSurv_ph_ll(SEXP time_fixefSEXP, SEXP ZSEXP, SEXP survSEXP, SEXP with_frailtySEXP, SEXP fixef_design_varyingSEXP, SEXP rng_design_varyingSEXP, SEXP quad_ruleSEXP, SEXP cache_expansionsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< List >::type time_fixef(time_fixefSEXP);
@@ -197,33 +197,33 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< bool const >::type with_frailty(with_frailtySEXP);
     Rcpp::traits::input_parameter< NumericMatrix >::type fixef_design_varying(fixef_design_varyingSEXP);
     Rcpp::traits::input_parameter< NumericMatrix >::type rng_design_varying(rng_design_varyingSEXP);
-    rcpp_result_gen = Rcpp::wrap(ph_ll(time_fixef, Z, surv, with_frailty, fixef_design_varying, rng_design_varying));
+    Rcpp::traits::input_parameter< List >::type quad_rule(quad_ruleSEXP);
+    Rcpp::traits::input_parameter< bool const >::type cache_expansions(cache_expansionsSEXP);
+    rcpp_result_gen = Rcpp::wrap(ph_ll(time_fixef, Z, surv, with_frailty, fixef_design_varying, rng_design_varying, quad_rule, cache_expansions));
     return rcpp_result_gen;
 END_RCPP
 }
 // ph_eval
-double ph_eval(SEXP ptr, NumericVector par, List quad_rule, double const va_var);
-RcppExport SEXP _VAJointSurv_ph_eval(SEXP ptrSEXP, SEXP parSEXP, SEXP quad_ruleSEXP, SEXP va_varSEXP) {
+double ph_eval(SEXP ptr, NumericVector par, double const va_var);
+RcppExport SEXP _VAJointSurv_ph_eval(SEXP ptrSEXP, SEXP parSEXP, SEXP va_varSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type par(parSEXP);
-    Rcpp::traits::input_parameter< List >::type quad_rule(quad_ruleSEXP);
     Rcpp::traits::input_parameter< double const >::type va_var(va_varSEXP);
-    rcpp_result_gen = Rcpp::wrap(ph_eval(ptr, par, quad_rule, va_var));
+    rcpp_result_gen = Rcpp::wrap(ph_eval(ptr, par, va_var));
     return rcpp_result_gen;
 END_RCPP
 }
 // ph_grad
-NumericVector ph_grad(SEXP ptr, NumericVector par, List quad_rule, double const va_var);
-RcppExport SEXP _VAJointSurv_ph_grad(SEXP ptrSEXP, SEXP parSEXP, SEXP quad_ruleSEXP, SEXP va_varSEXP) {
+NumericVector ph_grad(SEXP ptr, NumericVector par, double const va_var);
+RcppExport SEXP _VAJointSurv_ph_grad(SEXP ptrSEXP, SEXP parSEXP, SEXP va_varSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type par(parSEXP);
-    Rcpp::traits::input_parameter< List >::type quad_rule(quad_ruleSEXP);
     Rcpp::traits::input_parameter< double const >::type va_var(va_varSEXP);
-    rcpp_result_gen = Rcpp::wrap(ph_grad(ptr, par, quad_rule, va_var));
+    rcpp_result_gen = Rcpp::wrap(ph_grad(ptr, par, va_var));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -243,9 +243,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"_VAJointSurv_joint_ms_n_params", (DL_FUNC) &_VAJointSurv_joint_ms_n_params, 1},
     {"_VAJointSurv_opt_priv", (DL_FUNC) &_VAJointSurv_opt_priv, 11},
     {"_VAJointSurv_joint_ms_opt_lb", (DL_FUNC) &_VAJointSurv_joint_ms_opt_lb, 19},
-    {"_VAJointSurv_ph_ll", (DL_FUNC) &_VAJointSurv_ph_ll, 6},
-    {"_VAJointSurv_ph_eval", (DL_FUNC) &_VAJointSurv_ph_eval, 4},
-    {"_VAJointSurv_ph_grad", (DL_FUNC) &_VAJointSurv_ph_grad, 4},
+    {"_VAJointSurv_ph_ll", (DL_FUNC) &_VAJointSurv_ph_ll, 8},
+    {"_VAJointSurv_ph_eval", (DL_FUNC) &_VAJointSurv_ph_eval, 3},
+    {"_VAJointSurv_ph_grad", (DL_FUNC) &_VAJointSurv_ph_grad, 3},
     {"run_testthat_tests", (DL_FUNC) &run_testthat_tests, 1},
     {NULL, NULL, 0}
 };

@@ -49,15 +49,15 @@ joint_ms_opt_lb <- function(val, ptr, rel_eps, max_it, n_threads, c1, c2, use_bf
     .Call(`_VAJointSurv_joint_ms_opt_lb`, val, ptr, rel_eps, max_it, n_threads, c1, c2, use_bfgs, trace, cg_tol, strong_wolfe, max_cg, pre_method, quad_rule, mask, cache_expansions, only_markers, gr_tol, gh_quad_rule)
 }
 
-ph_ll <- function(time_fixef, Z, surv, with_frailty, fixef_design_varying, rng_design_varying) {
-    .Call(`_VAJointSurv_ph_ll`, time_fixef, Z, surv, with_frailty, fixef_design_varying, rng_design_varying)
+ph_ll <- function(time_fixef, Z, surv, with_frailty, fixef_design_varying, rng_design_varying, quad_rule, cache_expansions) {
+    .Call(`_VAJointSurv_ph_ll`, time_fixef, Z, surv, with_frailty, fixef_design_varying, rng_design_varying, quad_rule, cache_expansions)
 }
 
-ph_eval <- function(ptr, par, quad_rule, va_var) {
-    .Call(`_VAJointSurv_ph_eval`, ptr, par, quad_rule, va_var)
+ph_eval <- function(ptr, par, va_var) {
+    .Call(`_VAJointSurv_ph_eval`, ptr, par, va_var)
 }
 
-ph_grad <- function(ptr, par, quad_rule, va_var) {
-    .Call(`_VAJointSurv_ph_grad`, ptr, par, quad_rule, va_var)
+ph_grad <- function(ptr, par, va_var) {
+    .Call(`_VAJointSurv_ph_grad`, ptr, par, va_var)
 }
 
