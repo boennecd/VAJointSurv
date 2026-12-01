@@ -203,6 +203,15 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// ph_release
+void ph_release(SEXP ptr);
+RcppExport SEXP _VAJointSurv_ph_release(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    ph_release(ptr);
+    return R_NilValue;
+END_RCPP
+}
 // ph_eval
 double ph_eval(SEXP ptr, NumericVector par, double const va_var);
 RcppExport SEXP _VAJointSurv_ph_eval(SEXP ptrSEXP, SEXP parSEXP, SEXP va_varSEXP) {
@@ -244,6 +253,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_VAJointSurv_opt_priv", (DL_FUNC) &_VAJointSurv_opt_priv, 11},
     {"_VAJointSurv_joint_ms_opt_lb", (DL_FUNC) &_VAJointSurv_joint_ms_opt_lb, 19},
     {"_VAJointSurv_ph_ll", (DL_FUNC) &_VAJointSurv_ph_ll, 8},
+    {"_VAJointSurv_ph_release", (DL_FUNC) &_VAJointSurv_ph_release, 1},
     {"_VAJointSurv_ph_eval", (DL_FUNC) &_VAJointSurv_ph_eval, 3},
     {"_VAJointSurv_ph_grad", (DL_FUNC) &_VAJointSurv_ph_grad, 3},
     {"run_testthat_tests", (DL_FUNC) &run_testthat_tests, 1},

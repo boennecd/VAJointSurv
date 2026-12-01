@@ -1394,6 +1394,11 @@ List ph_ll
 }
 
 // [[Rcpp::export(rng = false)]]
+void ph_release(SEXP ptr){
+  Rcpp::XPtr<ph_model>(ptr).release();
+}
+
+// [[Rcpp::export(rng = false)]]
 double ph_eval
   (SEXP ptr, NumericVector par, double const va_var){
   profiler pp("ph_eval");

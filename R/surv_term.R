@@ -157,6 +157,7 @@ surv_term_start_value <- function(object, quad_rule, va_var, cache_expansions){
     rng_design_varying = object$rng_design_varying,
     with_frailty = object$with_frailty, quad_rule = quad_rule,
     cache_expansions = cache_expansions)
+  on.exit(expr = ph_release(ptr = comp$ptr), add = TRUE)
 
   # define the likelihood and gradient function. Then optimize
   ll <- function(par)

@@ -53,6 +53,10 @@ ph_ll <- function(time_fixef, Z, surv, with_frailty, fixef_design_varying, rng_d
     .Call(`_VAJointSurv_ph_ll`, time_fixef, Z, surv, with_frailty, fixef_design_varying, rng_design_varying, quad_rule, cache_expansions)
 }
 
+ph_release <- function(ptr) {
+    invisible(.Call(`_VAJointSurv_ph_release`, ptr))
+}
+
 ph_eval <- function(ptr, par, va_var) {
     .Call(`_VAJointSurv_ph_eval`, ptr, par, va_var)
 }
