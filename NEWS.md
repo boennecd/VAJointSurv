@@ -1,9 +1,13 @@
-# VAJointSurv (development)
+# VAJointSurv 0.1.3
 
-* Speed up fitting by directly solving triangular systems of size one to four.
-* Reuse basis expansions during survival initialization when
-  `cache_expansions = TRUE`. Compute the constant frailty contribution once per
-  event interval and skip condition checks for valid scalar variances.
+* Speed up fitting by solving triangular systems of size one to four directly.
+* When `cache_expansions = TRUE`, `joint_ms_ptr()` now caches basis expansions
+  during survival initialization. This saves repeated evaluations and uses more
+  memory during initialization.
+* For survival models with frailty and no marker random effects, compute the
+  frailty contribution once per observation interval.
+* Skip eigenvalue checks for finite, positive scalar variances when computing
+  starting values.
 
 # VAJointSurv 0.1.2
 
