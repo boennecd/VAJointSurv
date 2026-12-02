@@ -152,16 +152,32 @@ public:
     vajoint_uint const n_vars
       {with_frailty() ? n_basis_rng_p1 : n_basis_rng_p1 - 1};
 
+    // With no time-varying random effects the frailty contribution is
+    // constant over the interval. Record it once for all quadrature nodes.
+    bool const varying_random_effects{!bases_rng.empty()};
+    T random_term{};
+    if(!varying_random_effects)
+      random_term = with_frailty() ? VA_vcov[0] / 2 + VA_mean[0] : T{0};
+
     for(vajoint_uint i = 0; i < nws.n_nodes; ++i){
-      T fixef_term;
+      double const *fixed_basis{cached_expansions};
+      double node_val{};
+      if(use_cache)
+        cached_expansions += b_n_basis();
+      else {
+        node_val = scale_node_val(lower, upper, nws.ns[i]);
+        (*b)(dwk_mem, dwk_mem_basis, node_val, fixef_design_varying);
+        fixed_basis = dwk_mem;
+      }
+      T const fixef_term =
+        cfaad::dotProd(fixed_basis, fixed_basis + b_n_basis(), fixef_vary);
+
+      if(!varying_random_effects){
+        out += nws.ws[i] * exp(random_term + fixef_term);
+        continue;
+      }
 
       if(use_cache){
-        // compute the term from the time-varying fixed effects
-        fixef_term =
-          cfaad::dotProd(cached_expansions,
-                         cached_expansions + b_n_basis(), fixef_vary);
-        cached_expansions += b_n_basis();
-
         // construct the (association^T, 1).hat(M)(s) vector
         vajoint_uint idx{}, idx_association{};
         for(vajoint_uint j = 0; j < bases_rng.size(); ++j){
@@ -179,12 +195,6 @@ public:
         association_M[idx] = 1;
 
       } else {
-        // compute the term from the time-varying fixed effects
-        double const node_val{scale_node_val(lower, upper, nws.ns[i])};
-        (*b)(dwk_mem, dwk_mem_basis, node_val, fixef_design_varying);
-        fixef_term =
-          cfaad::dotProd(dwk_mem, dwk_mem + b_n_basis(), fixef_vary);
-
         // construct the (association^T, 1).hat(M)(s) vector
         vajoint_uint idx{}, idx_association{};
         double const * rng_design_varying_j{rng_design_varying};

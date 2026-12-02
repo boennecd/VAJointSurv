@@ -145,7 +145,7 @@ surv_term <- function(formula, id, data, time_fixef,
 # computes the starting values for the fixed effects
 #' @importFrom stats optim
 #' @importFrom utils head tail
-surv_term_start_value <- function(object, quad_rule, va_var){
+surv_term_start_value <- function(object, quad_rule, va_var, cache_expansions){
   stopifnot(inherits(object, "surv_term"))
 
   # create the object to perform the optimization
@@ -155,13 +155,15 @@ surv_term_start_value <- function(object, quad_rule, va_var){
     time_fixef = object$time_fixef, Z = Z, surv = surv,
     fixef_design_varying = object$fixef_design_varying,
     rng_design_varying = object$rng_design_varying,
-    object$with_frailty)
+    with_frailty = object$with_frailty, quad_rule = quad_rule,
+    cache_expansions = cache_expansions)
+  on.exit(expr = ph_release(ptr = comp$ptr), add = TRUE)
 
   # define the likelihood and gradient function. Then optimize
   ll <- function(par)
-    ph_eval(ptr = comp$ptr, par = par, quad_rule = quad_rule, va_var = va_var)
+    ph_eval(ptr = comp$ptr, par = par, va_var = va_var)
   gr <- function(par)
-    ph_grad(ptr = comp$ptr, par = par, quad_rule = quad_rule, va_var = va_var)
+    ph_grad(ptr = comp$ptr, par = par, va_var = va_var)
 
   # TODO: find a better starting value
   opt <- optim(numeric(comp$n_params), ll, gr, method = "BFGS")

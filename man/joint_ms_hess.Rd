@@ -24,13 +24,11 @@ joint_ms_hess(
 \item{quad_rule}{list with nodes and weights for a quadrature rule for the
 integral from zero to one.}
 
-\item{cache_expansions}{\code{TRUE} if the expansions in the numerical
-integration in the survival parts of the lower bound should be cached (not
-recomputed). This requires more memory and may be an advantage
-particularly with
-expansions that take longer to compute (like \code{\link{ns_term}} and
-\code{\link{bs_term}}). The computation time may be worse particularly if
-you use more threads as the CPU cache is not well utilized.}
+\item{cache_expansions}{Set to \code{TRUE} to store basis expansions for
+numerical integration in survival starting values and the lower bound.
+Caching uses more memory. It can save time for spline terms such as
+\code{\link{ns_term}} and \code{\link{bs_term}}. With more threads, caching
+can increase computation time.}
 
 \item{eps, scale, tol, order}{parameter to pass to psqn. See
 \code{\link[psqn]{psqn_hess}}.}
