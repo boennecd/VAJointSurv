@@ -1,7 +1,6 @@
 # VAJointSurv (development)
 
-* Speed up fits with one or two observed markers by solving the small
-  covariance systems directly.
+* Speed up fitting by directly solving triangular systems of size one to four.
 * Reuse basis expansions during survival initialization when
   `cache_expansions = TRUE`. Compute the constant frailty contribution once per
   event interval and skip condition checks for valid scalar variances.

@@ -149,6 +149,28 @@ constexpr double true_kl_term_no_marker{7.47606508560383},
 } // namespace
 
 context("testing kl-terms") {
+  test_that("packed triangular solves work for dimensions three and four") {
+    arma::mat const upper{{2., -1., 3., 1.},
+                         {0.,  3., 2., -2.},
+                         {0.,  0., 4., 1.},
+                         {0.,  0., 0., 5.}};
+    arma::vec const solution{0., -2., 1., 3.};
+    for(int n : {3, 4}){
+      arma::mat const block = upper.submat(0, 0, n - 1, n - 1);
+      arma::mat const covariance = block.t() * block;
+      arma::vec const expected = solution.head(n);
+      cfaad::CholFactorization const factor(covariance.memptr(), n, false);
+
+      arma::vec rhs = block * expected;
+      factor.solveU(rhs.memptr(), false);
+      expect_true(arma::approx_equal(rhs, expected, "absdiff", 1e-12));
+
+      rhs = block.t() * expected;
+      factor.solveU(rhs.memptr(), true);
+      expect_true(arma::approx_equal(rhs, expected, "absdiff", 1e-12));
+    }
+  }
+
   test_that("eval gives the right result") {
     double const eps = std::sqrt(std::numeric_limits<double>::epsilon());
 

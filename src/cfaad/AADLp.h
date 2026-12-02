@@ -114,7 +114,7 @@ public:
 
     /// computes either Ux = y or U^Tx = y
     void solveU(double *x, const bool trans) const {
-        // Avoid BLAS call overhead for one or two observed markers.
+        // Avoid BLAS call overhead for small covariance systems.
         if(n == 1){
             if(trans || x[0] != 0)
                 x[0] /= factorization[0];
@@ -132,6 +132,28 @@ public:
                 }
                 if(x[0] != 0)
                     x[0] /= factorization[0];
+            }
+            return;
+        }
+        if(n == 3 || n == 4){
+            // Column j starts after the j * (j + 1) / 2 preceding entries.
+            if(trans){
+                for(int j = 0; j < n; ++j){
+                    const double *column = factorization + j * (j + 1) / 2;
+                    double value = x[j];
+                    for(int i = 0; i < j; ++i)
+                        value -= column[i] * x[i];
+                    x[j] = value / column[j];
+                }
+            } else {
+                for(int j = n - 1; j >= 0; --j){
+                    if(x[j] == 0)
+                        continue;
+                    const double *column = factorization + j * (j + 1) / 2;
+                    x[j] /= column[j];
+                    for(int i = j - 1; i >= 0; --i)
+                        x[i] -= column[i] * x[j];
+                }
             }
             return;
         }
