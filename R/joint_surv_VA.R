@@ -70,7 +70,8 @@ check_n_threads <- function(object, n_threads){
 #' @param gh_quad_rule For compatibility, supply a list with numeric vectors
 #' \code{node} and \code{weight} of the same length instead of \code{gh_order}.
 #' Only their length sets the order. The package uses the nodes and weights
-#' from \pkg{quadLik} and ignores the supplied values.
+#' from \pkg{quadLik} and ignores the supplied values. If you explicitly
+#' set \code{gh_quad_rule = NULL} and omit \code{gh_order}, the order is four.
 #'
 #' @param ders a \code{\link{list}} of \code{\link{list}}s with
 #' \code{\link{integer}} vectors for how
@@ -432,8 +433,9 @@ joint_ms_start_val <- function(
   stopifnot(inherits(object, "joint_ms"))
 
   quad_rule <- set_n_check_quad_rule(quad_rule)
-  gh_order <- resolve_gh_order(gh_order = gh_order, gh_quad_rule = gh_quad_rule,
-                               default = object$gh_order)
+  gh_order <- resolve_gh_order(
+    gh_order = gh_order, gh_quad_rule = gh_quad_rule,
+    default = if(missing(gh_quad_rule)) object$gh_order else 4L)
   check_n_threads(object, n_threads)
   stopifnot(is.integer(mask), all(mask >= 0 & mask < length(par)))
 
@@ -630,8 +632,9 @@ joint_ms_lb <- function(object, par, n_threads = object$max_threads,
 
   quad_rule <- set_n_check_quad_rule(quad_rule)
   check_n_threads(object, n_threads)
-  gh_order <- resolve_gh_order(gh_order = gh_order, gh_quad_rule = gh_quad_rule,
-                               default = object$gh_order)
+  gh_order <- resolve_gh_order(
+    gh_order = gh_order, gh_quad_rule = gh_quad_rule,
+    default = if(missing(gh_quad_rule)) object$gh_order else 4L)
 
   joint_ms_eval_lb(val = par, ptr = object$ptr, n_threads = n_threads,
                    quad_rule = quad_rule, cache_expansions = cache_expansions,
@@ -651,8 +654,9 @@ joint_ms_lb_gr <- function(object, par, n_threads = object$max_threads,
   stopifnot(inherits(object, "joint_ms"))
 
   quad_rule <- set_n_check_quad_rule(quad_rule)
-  gh_order <- resolve_gh_order(gh_order = gh_order, gh_quad_rule = gh_quad_rule,
-                               default = object$gh_order)
+  gh_order <- resolve_gh_order(
+    gh_order = gh_order, gh_quad_rule = gh_quad_rule,
+    default = if(missing(gh_quad_rule)) object$gh_order else 4L)
   check_n_threads(object, n_threads)
 
   joint_ms_eval_lb_gr(val = par, ptr = object$ptr, n_threads = n_threads,
@@ -735,8 +739,9 @@ joint_ms_hess <- function(
   stopifnot(inherits(object, "joint_ms"))
 
   quad_rule <- set_n_check_quad_rule(quad_rule)
-  gh_order <- resolve_gh_order(gh_order = gh_order, gh_quad_rule = gh_quad_rule,
-                               default = object$gh_order)
+  gh_order <- resolve_gh_order(
+    gh_order = gh_order, gh_quad_rule = gh_quad_rule,
+    default = if(missing(gh_quad_rule)) object$gh_order else 4L)
 
   res <- .joint_ms_hess(val = par, ptr = object$ptr, quad_rule =  quad_rule,
                         cache_expansions = cache_expansions, eps = eps,
@@ -773,6 +778,7 @@ joint_ms_hess <- function(
 #' \item{\code{counts}}{integer vector with the function counts and the number
 #' of conjugate gradient iterations. See \code{\link[psqn]{psqn}}.}
 #' \item{\code{convergence}}{logical for whether the optimization converged.}
+#' \item{\code{gh_order}}{Gauss–Hermite order used for the fit.}
 #'
 #' @examples
 #' \donttest{# load in the data
@@ -830,8 +836,9 @@ joint_ms_opt <- function(
   gh_quad_rule = NULL, gh_order = NULL){
   stopifnot(inherits(object, "joint_ms"))
   quad_rule <- set_n_check_quad_rule(quad_rule)
-  gh_order <- resolve_gh_order(gh_order = gh_order, gh_quad_rule = gh_quad_rule,
-                               default = object$gh_order)
+  gh_order <- resolve_gh_order(
+    gh_order = gh_order, gh_quad_rule = gh_quad_rule,
+    default = if(missing(gh_quad_rule)) object$gh_order else 4L)
   check_n_threads(object, n_threads)
   stopifnot(is.integer(mask), all(mask >= 0 & mask < length(par)))
 
@@ -844,6 +851,7 @@ joint_ms_opt <- function(
                          cache_expansions = cache_expansions,
                          only_markers = FALSE, gr_tol = gr_tol,
                          gh_order = gh_order)
+  fit$gh_order <- gh_order
   if(!fit$convergence)
     warning(sprintf("Fit did not converge but returned with code %d. Perhaps increase the maximum number of iterations",
                     fit$info))
@@ -956,6 +964,9 @@ joint_ms_format <- function(object, par = object$start_val){
 #'
 #' @inheritParams joint_ms_opt
 #' @param opt_out maximum lower bound estimator from \code{\link{joint_ms_opt}}.
+#' @param gh_order Gauss–Hermite order for delayed entry. The profile uses
+#' the order from \code{opt_out}. For older fits that do not store the order,
+#' supply the order used for the fit or omit it to use the model order.
 #' @param which_prof index of the parameter to profile.
 #' @param delta numeric scalar greater than zero for the initial step size.
 #' Steps are made of size \code{2^(iteration - 1) * delta}. A guess of the
@@ -1057,7 +1068,7 @@ joint_ms_profile <- function(
   c2 = 0.9, use_bfgs = TRUE, trace = 0L, cg_tol = 0.5, strong_wolfe = TRUE,
   max_cg = 0L, pre_method = 3L, quad_rule = object$quad_rule, verbose = TRUE,
   mask = integer(), cache_expansions = object$cache_expansions,
-  gr_tol = -1, hess = NULL, gh_order = object$gh_order){
+  gr_tol = -1, hess = NULL, gh_order = opt_out$gh_order){
   stopifnot(is.integer(which_prof), length(which_prof) == 1L,
             which_prof >= 1L, which_prof <= length(opt_out$par),
             is.numeric(delta), is.finite(delta), length(delta) == 1,
@@ -1066,6 +1077,12 @@ joint_ms_profile <- function(
             level > 0, level < 1,
             opt_out$convergence,
             is.null(hess) || (is.list(hess) && !is.null(hess$hessian_all)))
+
+  # The maximum and the constrained fits must use the same approximation.
+  gh_order <- resolve_gh_order(gh_order = gh_order, gh_quad_rule = NULL,
+                               default = object$gh_order)
+  if(!is.null(x = opt_out$gh_order) && gh_order != opt_out$gh_order)
+    stop("gh_order must match the order used for the fit")
 
   # setup
   mask <- unique(c(mask, which_prof - 1L))

@@ -36,7 +36,8 @@ can increase computation time.}
 \item{gh_quad_rule}{For compatibility, supply a list with numeric vectors
 \code{node} and \code{weight} of the same length instead of \code{gh_order}.
 Only their length sets the order. The package uses the nodes and weights
-from \pkg{quadLik} and ignores the supplied values.}
+from \pkg{quadLik} and ignores the supplied values. If you explicitly
+set \code{gh_quad_rule = NULL} and omit \code{gh_order}, the order is four.}
 
 \item{ders}{a \code{\link{list}} of \code{\link{list}}s with
 \code{\link{integer}} vectors for how

@@ -5,7 +5,7 @@
   The default is four. If you supply `gh_quad_rule`, only the length of
   the vectors determines the rule. Custom nodes and weights no longer apply.
 * `joint_ms_start_val()` now uses the requested Gauss–Hermite order when
-  it reports the lower bound.
+  it reports the lower bound. `joint_ms_profile()` uses the order from the fit.
 
 * Speed up fitting by solving triangular systems of size one to four directly.
 * When `cache_expansions = TRUE`, `joint_ms_ptr()` now caches basis expansions

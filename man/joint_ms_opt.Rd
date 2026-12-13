@@ -47,7 +47,8 @@ can increase computation time.}
 \item{gh_quad_rule}{For compatibility, supply a list with numeric vectors
 \code{node} and \code{weight} of the same length instead of \code{gh_order}.
 Only their length sets the order. The package uses the nodes and weights
-from \pkg{quadLik} and ignores the supplied values.}
+from \pkg{quadLik} and ignores the supplied values. If you explicitly
+set \code{gh_quad_rule = NULL} and omit \code{gh_order}, the order is four.}
 
 \item{gh_order}{Positive integer. Set the number of Gauss–Hermite nodes
 per dimension for delayed entry. By default, \code{joint_ms_ptr()} uses
@@ -60,6 +61,7 @@ A list with the following elements:
 \item{\code{counts}}{integer vector with the function counts and the number
 of conjugate gradient iterations. See \code{\link[psqn]{psqn}}.}
 \item{\code{convergence}}{logical for whether the optimization converged.}
+\item{\code{gh_order}}{Gauss–Hermite order used for the fit.}
 }
 \description{
 Optimizes the Lower Bound

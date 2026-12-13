@@ -72,9 +72,26 @@ test_that(desc = "delayed entry uses the selected Gauss-Hermite order", code = {
   expect_equal(object = attr(x = gr_one, which = "value"), expected = value)
   expect_gt(object = abs(x = value - attr(x = gr, which = "value")), expected = .01)
 
+  expect_equal(object = joint_ms_lb_gr(object = one, par = par, gh_quad_rule = NULL),
+               expected = gr)
+
   start <- joint_ms_start_val(object = model, par = par, gh_order = 1L)
   expect_equal(object = attr(x = start, which = "value"),
                expected = joint_ms_lb(object = model, par = start, gh_order = 1L))
+
+  # Keep the frailty variance fixed and profile the intercept.
+  par[3] <- .2
+  fit <- joint_ms_opt(object = model, par = par, gh_order = 8L, mask = 2L,
+                      pre_method = 1L, n_threads = 1L, gr_tol = .001)
+  expect_identical(object = fit$gh_order, expected = 8L)
+  profile <- joint_ms_profile(object = model, opt_out = fit, which_prof = 1L,
+                              delta = .5, mask = 2L, pre_method = 1L,
+                              n_threads = 1L, gr_tol = .001, verbose = FALSE)
+  expect_true(object = all(is.finite(x = profile$confs)))
+  expect_error(object = joint_ms_profile(
+    object = model, opt_out = fit, which_prof = 1L, delta = .5, gh_order = 4L),
+    regexp = "must match")
+
   expect_error(object = joint_ms_lb(object = model, par = par,
                                     gh_order = 2L, gh_quad_rule = legacy),
                regexp = "only one")
