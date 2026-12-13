@@ -44,9 +44,7 @@ namespace {
  out
  }
  */
-constexpr size_t n_ghq{10};
-constexpr double ghq_nodes[]{-3.43615911883774, -2.53273167423279, -1.75668364929988, -1.03661082978951, -0.342901327223705, 0.342901327223705, 1.03661082978951, 1.75668364929988, 2.53273167423279, 3.43615911883774},
-                 ghq_weights[]{7.6404328552326e-06, 0.00134364574678124, 0.0338743944554811, 0.240138611082314, 0.610862633735326, 0.610862633735326, 0.240138611082315, 0.033874394455481, 0.00134364574678124, 7.64043285523265e-06};
+auto const ghq_dat = quadLik::gaussian::hermite_rule(10);
 
 constexpr size_t n_gl{30};
 constexpr double gl_nodes[]{0.998446742037325, 0.991834061639874, 0.980010932484154, 0.963100023714637, 0.941280267896026, 0.914782881191384, 0.883888716052413, 0.848925247396658, 0.810263091494621, 0.76831207407101, 0.723516884769045, 0.676352362765439, 0.627318463083945, 0.576934956804292, 0.525735921277659, 0.474264078722341, 0.423065043195708, 0.372681536916055, 0.323647637234561, 0.276483115230955, 0.23168792592899, 0.189736908505379, 0.151074752603342, 0.116111283947587, 0.0852171188086158, 0.0587197321039737, 0.0368999762853629, 0.0199890675158463, 0.00816593836012641, 0.00155325796267525},
@@ -129,8 +127,7 @@ context("delayed_dat functions") {
 
     survival::node_weight const gl_dat
       {gl_nodes, gl_wewights, static_cast<vajoint_uint>(n_gl)};
-    ghqCpp::ghq_data const ghq_dat{ghq_nodes, ghq_weights, n_ghq};
-    ghqCpp::simple_mem_stack<double> mem;
+    quadLik::simple_mem_stack<double> mem;
 
     joint_bases::bases_vector bases_fix;
     joint_bases::bases_vector bases_rng;
@@ -341,8 +338,7 @@ context("delayed_dat functions") {
 
     survival::node_weight const gl_dat
       {gl_nodes, gl_wewights, static_cast<vajoint_uint>(n_gl)};
-    ghqCpp::ghq_data const ghq_dat{ghq_nodes, ghq_weights, n_ghq};
-    ghqCpp::simple_mem_stack<double> mem;
+    quadLik::simple_mem_stack<double> mem;
 
     joint_bases::bases_vector bases_fix;
     joint_bases::bases_vector bases_rng;
@@ -551,8 +547,7 @@ context("delayed_dat functions") {
 
     survival::node_weight const gl_dat
     {gl_nodes, gl_wewights, static_cast<vajoint_uint>(n_gl)};
-    ghqCpp::ghq_data const ghq_dat{ghq_nodes, ghq_weights, n_ghq};
-    ghqCpp::simple_mem_stack<double> mem;
+    quadLik::simple_mem_stack<double> mem;
 
     joint_bases::bases_vector bases_fix;
     joint_bases::bases_vector bases_rng;
@@ -834,8 +829,7 @@ context("delayed_dat functions") {
 
     survival::node_weight const gl_dat
     {gl_nodes, gl_wewights, static_cast<vajoint_uint>(n_gl)};
-    ghqCpp::ghq_data const ghq_dat{ghq_nodes, ghq_weights, n_ghq};
-    ghqCpp::simple_mem_stack<double> mem;
+    quadLik::simple_mem_stack<double> mem;
 
     joint_bases::bases_vector bases_fix;
     joint_bases::bases_vector bases_rng;

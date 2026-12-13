@@ -2,10 +2,10 @@
 #include <vector>
 
 namespace wmem {
-std::vector<ghqCpp::simple_mem_stack<double> > mem_stacks =
-  std::vector<ghqCpp::simple_mem_stack<double> >(1);
-std::vector<ghqCpp::simple_mem_stack<cfaad::Number> > mem_stacks_Num =
-  std::vector<ghqCpp::simple_mem_stack<cfaad::Number> >(1);
+std::vector<quadLik::simple_mem_stack<double> > mem_stacks =
+  std::vector<quadLik::simple_mem_stack<double> >(1);
+std::vector<quadLik::simple_mem_stack<cfaad::Number> > mem_stacks_Num =
+  std::vector<quadLik::simple_mem_stack<cfaad::Number> >(1);
 
 void setup_working_memory(const size_t n_threads){
   mem_stacks_Num.resize(n_threads);
@@ -45,7 +45,7 @@ cfaad::Number * get_Number_mem(const size_t n){
   return mem_stacks_Num[get_thread_num()].get(n);
 }
 
-ghqCpp::simple_mem_stack<double> &mem_stack(const size_t idx){
+quadLik::simple_mem_stack<double> &mem_stack(const size_t idx){
   return mem_stacks[idx];
 }
 

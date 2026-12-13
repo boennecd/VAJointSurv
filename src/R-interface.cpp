@@ -57,18 +57,9 @@ void set_my_tape(){
 /// the currently set quadrature rule to use
 survival::node_weight const * cur_quad_rule;
 /// the currently set Gauss-Hermite quadrature rule to use
-ghqCpp::ghq_data const * cur_gh_quad_rule;
+quadLik::gaussian::prepared_hermite const * cur_gh_quad_rule;
 
 survival::node_weight node_weight_from_list(List dat){
-  NumericVector nodes = dat["node"],
-              weigths = dat["weight"];
-  if(nodes.size() != weigths.size())
-    throw std::runtime_error("nodes.size() != weigths.size()");
-
-  return { &nodes[0], &weigths[0], static_cast<vajoint_uint>(nodes.size()) };
-}
-
-ghqCpp::ghq_data gh_node_weight_from_list(List dat){
   NumericVector nodes = dat["node"],
               weigths = dat["weight"];
   if(nodes.size() != weigths.size())
@@ -354,7 +345,7 @@ public:
                        inter_mem + s_dat.n_wmem()[0], *cur_quad_rule);
 
         if(has_delayed_entry){
-          ghqCpp::simple_mem_stack<double> &my_stack = wmem::mem_stack();
+          quadLik::simple_mem_stack<double> &my_stack = wmem::mem_stack();
           res += d_dat(par_vec, my_stack, delayed_entry_idx,
                        *cur_quad_rule, *cur_gh_quad_rule);
         }
@@ -424,7 +415,7 @@ public:
                      inter_mem_dub, *cur_quad_rule);
 
       if(has_delayed_entry){
-        ghqCpp::simple_mem_stack<double> &my_stack = wmem::mem_stack();
+        quadLik::simple_mem_stack<double> &my_stack = wmem::mem_stack();
         res += d_dat.grad(par_vec_dub, par_vec_gr, my_stack, delayed_entry_idx,
                           *cur_quad_rule, *cur_gh_quad_rule);
       }
@@ -937,7 +928,7 @@ List joint_ms_n_terms(SEXP ptr){
 // [[Rcpp::export(rng = false)]]
 double joint_ms_eval_lb
   (NumericVector val, SEXP ptr, unsigned const n_threads, List quad_rule,
-   bool const cache_expansions, List gh_quad_rule){
+   bool const cache_expansions, int const gh_order){
   profiler pp("joint_ms_eval_lb");
 
   Rcpp::XPtr<problem_data> obj(ptr);
@@ -945,7 +936,7 @@ double joint_ms_eval_lb
 
   survival::node_weight quad_rule_use{node_weight_from_list(quad_rule)};
   cur_quad_rule = &quad_rule_use;
-  ghqCpp::ghq_data gh_quad_rule_use{gh_node_weight_from_list(gh_quad_rule)};
+  auto const gh_quad_rule_use = quadLik::gaussian::hermite_rule(gh_order);
   cur_gh_quad_rule = &gh_quad_rule_use;
 
   set_or_clear_cached_expansions(*obj, quad_rule_use, cache_expansions);
@@ -960,7 +951,7 @@ double joint_ms_eval_lb
 // [[Rcpp::export(rng = false)]]
 NumericVector joint_ms_eval_lb_gr
   (NumericVector val, SEXP ptr, unsigned const n_threads, List quad_rule,
-   bool const cache_expansions, List gh_quad_rule){
+   bool const cache_expansions, int const gh_order){
   profiler pp("joint_ms_eval_lb_gr");
 
   Rcpp::XPtr<problem_data> obj(ptr);
@@ -968,7 +959,7 @@ NumericVector joint_ms_eval_lb_gr
 
   survival::node_weight quad_rule_use{node_weight_from_list(quad_rule)};
   cur_quad_rule = &quad_rule_use;
-  ghqCpp::ghq_data gh_quad_rule_use{gh_node_weight_from_list(gh_quad_rule)};
+  auto const gh_quad_rule_use = quadLik::gaussian::hermite_rule(gh_order);
   cur_gh_quad_rule = &gh_quad_rule_use;
 
   set_or_clear_cached_expansions(*obj, quad_rule_use, cache_expansions);
@@ -986,13 +977,13 @@ NumericVector joint_ms_eval_lb_gr
 Eigen::SparseMatrix<double> joint_ms_hess
   (NumericVector val, SEXP ptr,  List quad_rule, bool const cache_expansions,
    double const eps, double const scale, double const tol,
-   unsigned const order, List gh_quad_rule){
+   unsigned const order, int const gh_order){
   Rcpp::XPtr<problem_data> obj(ptr);
   check_par_length(*obj, val);
 
   survival::node_weight quad_rule_use{node_weight_from_list(quad_rule)};
   cur_quad_rule = &quad_rule_use;
-  ghqCpp::ghq_data gh_quad_rule_use{gh_node_weight_from_list(gh_quad_rule)};
+  auto const gh_quad_rule_use = quadLik::gaussian::hermite_rule(gh_order);
   cur_gh_quad_rule = &gh_quad_rule_use;
 
   set_or_clear_cached_expansions(*obj, quad_rule_use, cache_expansions);
@@ -1111,7 +1102,7 @@ NumericVector opt_priv
   (NumericVector val, SEXP ptr,
    double const rel_eps, unsigned const max_it, unsigned const n_threads,
    double const c1, double const c2, List quad_rule,
-   bool const cache_expansions, double const gr_tol, List gh_quad_rule){
+   bool const cache_expansions, double const gr_tol, int const gh_order){
   profiler pp("opt_priv");
 
   Rcpp::XPtr<problem_data> obj(ptr);
@@ -1119,7 +1110,7 @@ NumericVector opt_priv
 
   survival::node_weight quad_rule_use{node_weight_from_list(quad_rule)};
   cur_quad_rule = &quad_rule_use;
-  ghqCpp::ghq_data gh_quad_rule_use{gh_node_weight_from_list(gh_quad_rule)};
+  auto const gh_quad_rule_use = quadLik::gaussian::hermite_rule(gh_order);
   cur_gh_quad_rule = &gh_quad_rule_use;
 
   set_or_clear_cached_expansions(*obj, quad_rule_use, cache_expansions);
@@ -1143,7 +1134,7 @@ List joint_ms_opt_lb
    double const cg_tol, bool const strong_wolfe, size_t const max_cg,
    unsigned const pre_method, List quad_rule, Rcpp::IntegerVector mask,
    bool const cache_expansions, bool const only_markers,
-   double const gr_tol, List gh_quad_rule){
+   double const gr_tol, int const gh_order){
   profiler pp("joint_ms_opt_lb");
 
   lower_bound_caller::optimze_survival = !only_markers;
@@ -1163,7 +1154,7 @@ List joint_ms_opt_lb
 
   survival::node_weight quad_rule_use{node_weight_from_list(quad_rule)};
   cur_quad_rule = &quad_rule_use;
-  ghqCpp::ghq_data gh_quad_rule_use{gh_node_weight_from_list(gh_quad_rule)};
+  auto const gh_quad_rule_use = quadLik::gaussian::hermite_rule(gh_order);
   cur_gh_quad_rule = &gh_quad_rule_use;
 
   set_or_clear_cached_expansions(*obj, quad_rule_use, cache_expansions);

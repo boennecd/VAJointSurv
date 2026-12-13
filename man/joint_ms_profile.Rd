@@ -27,7 +27,8 @@ joint_ms_profile(
   mask = integer(),
   cache_expansions = object$cache_expansions,
   gr_tol = -1,
-  hess = NULL
+  hess = NULL,
+  gh_order = object$gh_order
 )
 }
 \arguments{
@@ -65,6 +66,10 @@ can increase computation time.}
 \item{hess}{the Hessian from \code{\link{joint_ms_hess}}. It is used to get
 better starting values along the profile likelihood curve. Use \code{NULL}
 if it is not passed.}
+
+\item{gh_order}{Positive integer. Set the number of Gauss–Hermite nodes
+per dimension for delayed entry. By default, \code{joint_ms_ptr()} uses
+four nodes. Other functions use the order stored in \code{object}.}
 }
 \value{
 A list with the following elements:

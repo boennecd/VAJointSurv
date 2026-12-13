@@ -30,7 +30,8 @@ LinkingTo:
     RcppArmadillo,
     RcppEigen,
     testthat, 
-    psqn (>= 0.3.0)
+    psqn (>= 0.3.2),
+    quadLik
 Imports: 
     Rcpp,
     splines,
@@ -38,6 +39,7 @@ Imports:
     stats,
     SimSurvNMarker,
     psqn,
+    quadLik,
     Matrix,
     methods,
     lme4
@@ -48,7 +50,7 @@ Suggests:
     xml2, 
     R.rsp
 Depends: 
-    R (>= 3.5.0),
+    R (>= 4.4.0),
     survival
 VignetteBuilder: R.rsp
 SystemRequirements: C++17

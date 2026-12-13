@@ -11,7 +11,8 @@ joint_ms_ptr(
   quad_rule = NULL,
   cache_expansions = TRUE,
   gh_quad_rule = NULL,
-  ders = NULL
+  ders = NULL,
+  gh_order = NULL
 )
 }
 \arguments{
@@ -32,13 +33,10 @@ Caching uses more memory. It can save time for spline terms such as
 \code{\link{ns_term}} and \code{\link{bs_term}}. With more threads, caching
 can increase computation time.}
 
-\item{gh_quad_rule}{list with two numeric vectors called node and weight
-with Gauss–Hermite quadrature nodes and weights to handle delayed entry.
-A low number of quadrature nodes and weights is used when \code{NULL} is
-passed.
-This seems to work well when delayed entry happens at time with large
-marginal survival probabilities. The nodes and weights can be obtained e.g.
-from \code{fastGHQuad::gaussHermiteData}.}
+\item{gh_quad_rule}{For compatibility, supply a list with numeric vectors
+\code{node} and \code{weight} of the same length instead of \code{gh_order}.
+Only their length sets the order. The package uses the nodes and weights
+from \pkg{quadLik} and ignores the supplied values.}
 
 \item{ders}{a \code{\link{list}} of \code{\link{list}}s with
 \code{\link{integer}} vectors for how
@@ -46,6 +44,10 @@ the survival outcomes are linked to the markers. 0 implies present values,
 -1 is integral of, and 1 is the derivative. \code{NULL} implies the present
 value of the random effect for all markers. Note that the number of integer
 vectors should be equal to the number of markers.}
+
+\item{gh_order}{Positive integer. Set the number of Gauss–Hermite nodes
+per dimension for delayed entry. By default, \code{joint_ms_ptr()} uses
+four nodes. Other functions use the order stored in \code{object}.}
 }
 \value{
 An object of \code{joint_ms} class with the needed C++ and R objects

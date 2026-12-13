@@ -1,5 +1,7 @@
 #include "ghq-delayed-entry.h"
-#include "integrand-expected-survival.h"
+#include <quadLik/gaussian/transform.h>
+#include <quadLik/integrand-expected-survival.h>
+#include <quadLik/likelihood.h>
 #include <numeric>
 #include <set>
 
@@ -85,7 +87,7 @@ delayed_dat::delayed_dat
 delayed_dat::eval_data::eval_data
   (delayed_dat const &dat, node_weight const &nws,
    delayed_dat::cluster_info const &info,
-   ghqCpp::simple_mem_stack<double> &mem){
+   quadLik::simple_mem_stack<double> &mem){
   vajoint_uint const n_outcomes = info.size(),
                            n_gl = nws.n_nodes,
                   n_gl_outcomes{n_gl * n_outcomes},
@@ -188,7 +190,7 @@ delayed_dat::eval_data::eval_data
 }
 
 void delayed_dat::set_cached_expansions
-  (node_weight const &nws, ghqCpp::simple_mem_stack<double> &mem){
+  (node_weight const &nws, quadLik::simple_mem_stack<double> &mem){
   if(has_cached_expansions()){
     /// check if we already use the same quadrature rule
     bool is_same_rule
@@ -233,7 +235,7 @@ struct delayed_dat::impl {
   delayed_dat::cluster_info const &info;
   node_weight const &nws;
   eval_data const &e_dat;
-  ghqCpp::simple_mem_stack<double> &mem;
+  quadLik::simple_mem_stack<double> &mem;
 
   vajoint_uint const n_outcomes = info.size(),
                      n_gl = nws.n_nodes,
@@ -246,12 +248,12 @@ struct delayed_dat::impl {
          * const rng_design{etas + n_gl_outcomes},
          * const vcov{rng_design + n_gl_outcomes * n_rng};
 
-  ghqCpp::simple_mem_stack<double>::return_memory_handler mem_mark
+  quadLik::simple_mem_stack<double>::return_memory_handler mem_mark
     {mem.set_mark_raii()};
 
   impl(delayed_dat const &dat, delayed_dat::cluster_info const &info,
        node_weight const &nws, eval_data const &e_dat,
-       ghqCpp::simple_mem_stack<double> &mem, double const *param):
+       quadLik::simple_mem_stack<double> &mem, double const *param):
     dat{dat}, info{info}, nws{nws}, e_dat{e_dat}, mem{mem} {
     	// setup the eta offsets. These consists of time-varying and fixed part
       for(vajoint_uint i = 0; i < n_outcomes; ++i){
@@ -350,9 +352,9 @@ struct delayed_dat::impl {
 };
 
 double delayed_dat::operator()
-  (double const *param, ghqCpp::simple_mem_stack<double> &mem,
+  (double const *param, quadLik::simple_mem_stack<double> &mem,
    const vajoint_uint cluster_index, node_weight const &nws,
-   ghqCpp::ghq_data const &ghq_dat) const {
+   quadLik::gaussian::prepared_hermite const &ghq_dat) const {
   // use the helper to set up the objects need for the quadrature
   auto const &info{cluster_infos()[cluster_index]};
 
@@ -379,20 +381,20 @@ double delayed_dat::operator()
           etas_vec(etas, n_gl_outcomes, false);
   arma::mat rng_design_mat(rng_design, n_gl_outcomes, n_rng, false),
                   vcov_mat(vcov, n_rng, n_rng, false);
-  ghqCpp::expected_survival_term<false> surv_term_inner
+  quadLik::expected_survival_term<false> surv_term_inner
     (etas_vec, ws_vec, rng_design_mat);
-  ghqCpp::rescale_problem<false> surv_term(vcov_mat, surv_term_inner);
-  ghqCpp::adaptive_problem prob(surv_term, mem, 1e-6);
+  quadLik::gaussian::rescale_problem<false> surv_term(vcov_mat, surv_term_inner);
+  quadLik::gaussian::adaptive_problem prob(surv_term, mem, 1e-6);
 
   double res{};
-  ghqCpp::ghq(&res, ghq_dat, prob, mem, 200);
+  quadLik::integrate(&res, ghq_dat, prob, mem, 200);
   return std::log(res);
 }
 
 double delayed_dat::grad
-  (double const *param, double *gr, ghqCpp::simple_mem_stack<double> &mem,
+  (double const *param, double *gr, quadLik::simple_mem_stack<double> &mem,
    const vajoint_uint cluster_index, node_weight const &nws,
-   ghqCpp::ghq_data const &ghq_dat) const {
+   quadLik::gaussian::prepared_hermite const &ghq_dat) const {
   // use the helper to set up the objects need for the quadrature
   auto const &info{cluster_infos()[cluster_index]};
 
@@ -422,21 +424,17 @@ double delayed_dat::grad
   etas_vec(etas, n_gl_outcomes, false);
   arma::mat rng_design_mat(rng_design, n_gl_outcomes, n_rng, false),
   vcov_mat(vcov, n_rng, n_rng, false);
-  ghqCpp::expected_survival_term<true> surv_term_inner
+  quadLik::expected_survival_term<true> surv_term_inner
     (etas_vec, ws_vec, rng_design_mat);
-  ghqCpp::rescale_problem<true> surv_term(vcov_mat, surv_term_inner);
-  ghqCpp::adaptive_problem prob(surv_term, mem, 1e-6);
+  quadLik::gaussian::rescale_problem<true> surv_term(vcov_mat, surv_term_inner);
+  quadLik::gaussian::adaptive_problem prob(surv_term, mem, 1e-6);
 
   size_t const n_res{prob.n_out()};
   double * __restrict__ res{mem.get(n_res)};
   auto mem_mark = mem.set_mark_raii();
-  ghqCpp::ghq(res, ghq_dat, prob, mem, 200);
-  double const fn_exp{res[0]},
-               fn{std::log(fn_exp)};
-
-  // to get the derivative w.r.t. the logarithm
-  for(size_t i = 1; i < n_res; ++i)
-    res[i] /= fn_exp;
+  quadLik::integrate(res, ghq_dat, prob, mem, 200);
+  // The local gradient contains eta, the random design and the full covariance.
+  quadLik::log_likelihood(res, n_res, n_res - 1);
 
   double const * const d_eta{res + 1},
                * const d_rng_design{d_eta + n_gl_outcomes};
@@ -518,6 +516,6 @@ double delayed_dat::grad
         d_vcov_j[i + n_shared];
   }
 
-  return fn;
+  return res[0];
 }
 } // namespace survival
