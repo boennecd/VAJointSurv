@@ -383,7 +383,7 @@ double delayed_dat::operator()
                   vcov_mat(vcov, n_rng, n_rng, false);
   quadLik::expected_survival_term<false> surv_term_inner
     (etas_vec, ws_vec, rng_design_mat);
-  quadLik::gaussian::rescale_problem<false> surv_term(vcov_mat, surv_term_inner);
+  quadLik::gaussian::rescale_problem surv_term(vcov_mat, surv_term_inner);
   quadLik::gaussian::adaptive_problem prob(surv_term, mem, 1e-6);
 
   double res{};
@@ -426,14 +426,15 @@ double delayed_dat::grad
   vcov_mat(vcov, n_rng, n_rng, false);
   quadLik::expected_survival_term<true> surv_term_inner
     (etas_vec, ws_vec, rng_design_mat);
-  quadLik::gaussian::rescale_problem<true> surv_term(vcov_mat, surv_term_inner);
+  quadLik::gaussian::rescale_problem surv_term(
+    vcov_mat, surv_term_inner, quadLik::likelihood_outputs::value_gradient);
   quadLik::gaussian::adaptive_problem prob(surv_term, mem, 1e-6);
 
   size_t const n_res{prob.n_out()};
   double * __restrict__ res{mem.get(n_res)};
   auto mem_mark = mem.set_mark_raii();
   quadLik::integrate(res, ghq_dat, prob, mem, 200);
-  // The local gradient contains eta, the random design and the full covariance.
+  // The local gradient contains eta, the random design and unique covariance entries.
   quadLik::log_likelihood(res, n_res, n_res - 1);
 
   double const * const d_eta{res + 1},
@@ -496,25 +497,30 @@ double delayed_dat::grad
     }
   }
 
-  // the derivatives w.r.t. the covariance matrix
-  double const * d_vcov_j{d_rng_design + n_rng * n_gl_outcomes};
-  double * gr_vcov_vary{gr + par_idx.vcov_vary()};
-  for(size_t j = 0; j < n_shared; ++j, d_vcov_j += n_rng,
-      gr_vcov_vary += n_shared){
-    for(vajoint_uint i = 0; i < n_shared; ++i)
-      gr_vcov_vary[i] += d_vcov_j[i];
+  // quadLik returns one derivative per lower-triangle entry. The VA
+  // chain rule expects a full symmetric matrix, so split off-diagonals.
+  // Marker and frailty effects have zero cross-covariance by construction.
+  double const *packed = d_rng_design + n_rng * n_gl_outcomes;
+  auto const &active = e_dat.idx_inv_active_fraitly;
+  auto add_column = [&](double *dest, size_t stride, size_t col,
+                        size_t end, auto index) {
+    size_t const j = index(col);
+    dest[j + j*stride] += *packed++;
+    for(size_t row = col + 1; row < end; ++row) {
+      size_t const i = index(row);
+      double const half = .5 * *packed++;
+      dest[i + j*stride] += half;
+      dest[j + i*stride] += half;
+    }
+  };
+  for(size_t j = 0; j < n_shared; ++j) {
+    add_column(gr + par_idx.vcov_vary(), n_shared, j, n_shared,
+               [](size_t i) { return i; });
+    packed += active.size();
   }
-
-  double * const gr_vcov_surv{gr + par_idx.vcov_surv()};
-  auto const n_shared_surv = par_idx.n_shared_surv();
-  size_t const n_left{e_dat.n_active_frailties()};
-
-  for(size_t j = 0; j < n_left; ++j, d_vcov_j += n_rng){
-    size_t const offset{e_dat.idx_inv_active_fraitly[j] * n_shared_surv};
-    for(size_t i = 0; i < e_dat.idx_inv_active_fraitly.size(); ++i)
-      gr_vcov_surv[e_dat.idx_inv_active_fraitly[i] + offset] +=
-        d_vcov_j[i + n_shared];
-  }
+  for(size_t j = 0; j < active.size(); ++j)
+    add_column(gr + par_idx.vcov_surv(), par_idx.n_shared_surv(), j, active.size(),
+               [&](size_t i) { return active[i]; });
 
   return res[0];
 }
