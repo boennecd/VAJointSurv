@@ -1,4 +1,5 @@
-#include "ghq.h"
+#include "arma-wrap.h"
+#include <quadLik/gaussian/hermite.h>
 #include "simple-mat.h"
 #include "bases.h"
 #include "VA-parameter.h"
@@ -159,7 +160,7 @@ private:
 
     eval_data
       (delayed_dat const &dat, node_weight const &nws,
-       cluster_info const &info, ghqCpp::simple_mem_stack<double> &mem);
+       cluster_info const &info, quadLik::simple_mem_stack<double> &mem);
 
     /**
      * if there are E survival types then this is a vector with E elements that
@@ -203,7 +204,7 @@ public:
               std::vector<std::vector<std::vector<int> > > &ders);
 
   void set_cached_expansions
-    (node_weight const &nws, ghqCpp::simple_mem_stack<double> &mem);
+    (node_weight const &nws, quadLik::simple_mem_stack<double> &mem);
 
   /// clears the cached expansions
   void clear_cached_expansions();
@@ -215,18 +216,18 @@ public:
 
   /// evaluates the delayed entry term for a given cluster
   double operator()
-    (double const *param, ghqCpp::simple_mem_stack<double> &mem,
+    (double const *param, quadLik::simple_mem_stack<double> &mem,
      const vajoint_uint cluster_index, node_weight const &nws,
-     ghqCpp::ghq_data const &ghq_dat) const;
+     quadLik::gaussian::prepared_hermite const &ghq_dat) const;
 
   /**
    * evaluates the delayed entry term for a given cluster and adds the gradient
    * to the passed pointer (i.e. the pointer is not overwritten)
    */
   double grad
-    (double const *param, double *gr, ghqCpp::simple_mem_stack<double> &mem,
+    (double const *param, double *gr, quadLik::simple_mem_stack<double> &mem,
      const vajoint_uint cluster_index, node_weight const &nws,
-     ghqCpp::ghq_data const &ghq_dat) const;
+     quadLik::gaussian::prepared_hermite const &ghq_dat) const;
 };
 
 } // namespace survival

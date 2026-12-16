@@ -27,7 +27,8 @@ joint_ms_profile(
   mask = integer(),
   cache_expansions = object$cache_expansions,
   gr_tol = -1,
-  hess = NULL
+  hess = NULL,
+  gh_order = opt_out$gh_order
 )
 }
 \arguments{
@@ -65,6 +66,10 @@ can increase computation time.}
 \item{hess}{the Hessian from \code{\link{joint_ms_hess}}. It is used to get
 better starting values along the profile likelihood curve. Use \code{NULL}
 if it is not passed.}
+
+\item{gh_order}{Gauss–Hermite order for delayed entry. The profile uses
+the order from \code{opt_out}. For older fits that do not store the order,
+supply the order used for the fit or omit it to use the model order.}
 }
 \value{
 A list with the following elements:

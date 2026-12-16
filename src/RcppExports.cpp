@@ -61,8 +61,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // joint_ms_eval_lb
-double joint_ms_eval_lb(NumericVector val, SEXP ptr, unsigned const n_threads, List quad_rule, bool const cache_expansions, List gh_quad_rule);
-RcppExport SEXP _VAJointSurv_joint_ms_eval_lb(SEXP valSEXP, SEXP ptrSEXP, SEXP n_threadsSEXP, SEXP quad_ruleSEXP, SEXP cache_expansionsSEXP, SEXP gh_quad_ruleSEXP) {
+double joint_ms_eval_lb(NumericVector val, SEXP ptr, unsigned const n_threads, List quad_rule, bool const cache_expansions, int const gh_order);
+RcppExport SEXP _VAJointSurv_joint_ms_eval_lb(SEXP valSEXP, SEXP ptrSEXP, SEXP n_threadsSEXP, SEXP quad_ruleSEXP, SEXP cache_expansionsSEXP, SEXP gh_orderSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< NumericVector >::type val(valSEXP);
@@ -70,14 +70,14 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< unsigned const >::type n_threads(n_threadsSEXP);
     Rcpp::traits::input_parameter< List >::type quad_rule(quad_ruleSEXP);
     Rcpp::traits::input_parameter< bool const >::type cache_expansions(cache_expansionsSEXP);
-    Rcpp::traits::input_parameter< List >::type gh_quad_rule(gh_quad_ruleSEXP);
-    rcpp_result_gen = Rcpp::wrap(joint_ms_eval_lb(val, ptr, n_threads, quad_rule, cache_expansions, gh_quad_rule));
+    Rcpp::traits::input_parameter< int const >::type gh_order(gh_orderSEXP);
+    rcpp_result_gen = Rcpp::wrap(joint_ms_eval_lb(val, ptr, n_threads, quad_rule, cache_expansions, gh_order));
     return rcpp_result_gen;
 END_RCPP
 }
 // joint_ms_eval_lb_gr
-NumericVector joint_ms_eval_lb_gr(NumericVector val, SEXP ptr, unsigned const n_threads, List quad_rule, bool const cache_expansions, List gh_quad_rule);
-RcppExport SEXP _VAJointSurv_joint_ms_eval_lb_gr(SEXP valSEXP, SEXP ptrSEXP, SEXP n_threadsSEXP, SEXP quad_ruleSEXP, SEXP cache_expansionsSEXP, SEXP gh_quad_ruleSEXP) {
+NumericVector joint_ms_eval_lb_gr(NumericVector val, SEXP ptr, unsigned const n_threads, List quad_rule, bool const cache_expansions, int const gh_order);
+RcppExport SEXP _VAJointSurv_joint_ms_eval_lb_gr(SEXP valSEXP, SEXP ptrSEXP, SEXP n_threadsSEXP, SEXP quad_ruleSEXP, SEXP cache_expansionsSEXP, SEXP gh_orderSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< NumericVector >::type val(valSEXP);
@@ -85,14 +85,14 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< unsigned const >::type n_threads(n_threadsSEXP);
     Rcpp::traits::input_parameter< List >::type quad_rule(quad_ruleSEXP);
     Rcpp::traits::input_parameter< bool const >::type cache_expansions(cache_expansionsSEXP);
-    Rcpp::traits::input_parameter< List >::type gh_quad_rule(gh_quad_ruleSEXP);
-    rcpp_result_gen = Rcpp::wrap(joint_ms_eval_lb_gr(val, ptr, n_threads, quad_rule, cache_expansions, gh_quad_rule));
+    Rcpp::traits::input_parameter< int const >::type gh_order(gh_orderSEXP);
+    rcpp_result_gen = Rcpp::wrap(joint_ms_eval_lb_gr(val, ptr, n_threads, quad_rule, cache_expansions, gh_order));
     return rcpp_result_gen;
 END_RCPP
 }
 // joint_ms_hess
-Eigen::SparseMatrix<double> joint_ms_hess(NumericVector val, SEXP ptr, List quad_rule, bool const cache_expansions, double const eps, double const scale, double const tol, unsigned const order, List gh_quad_rule);
-RcppExport SEXP _VAJointSurv_joint_ms_hess(SEXP valSEXP, SEXP ptrSEXP, SEXP quad_ruleSEXP, SEXP cache_expansionsSEXP, SEXP epsSEXP, SEXP scaleSEXP, SEXP tolSEXP, SEXP orderSEXP, SEXP gh_quad_ruleSEXP) {
+Eigen::SparseMatrix<double> joint_ms_hess(NumericVector val, SEXP ptr, List quad_rule, bool const cache_expansions, double const eps, double const scale, double const tol, unsigned const order, int const gh_order);
+RcppExport SEXP _VAJointSurv_joint_ms_hess(SEXP valSEXP, SEXP ptrSEXP, SEXP quad_ruleSEXP, SEXP cache_expansionsSEXP, SEXP epsSEXP, SEXP scaleSEXP, SEXP tolSEXP, SEXP orderSEXP, SEXP gh_orderSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< NumericVector >::type val(valSEXP);
@@ -103,8 +103,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double const >::type scale(scaleSEXP);
     Rcpp::traits::input_parameter< double const >::type tol(tolSEXP);
     Rcpp::traits::input_parameter< unsigned const >::type order(orderSEXP);
-    Rcpp::traits::input_parameter< List >::type gh_quad_rule(gh_quad_ruleSEXP);
-    rcpp_result_gen = Rcpp::wrap(joint_ms_hess(val, ptr, quad_rule, cache_expansions, eps, scale, tol, order, gh_quad_rule));
+    Rcpp::traits::input_parameter< int const >::type gh_order(gh_orderSEXP);
+    rcpp_result_gen = Rcpp::wrap(joint_ms_hess(val, ptr, quad_rule, cache_expansions, eps, scale, tol, order, gh_order));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -139,8 +139,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // opt_priv
-NumericVector opt_priv(NumericVector val, SEXP ptr, double const rel_eps, unsigned const max_it, unsigned const n_threads, double const c1, double const c2, List quad_rule, bool const cache_expansions, double const gr_tol, List gh_quad_rule);
-RcppExport SEXP _VAJointSurv_opt_priv(SEXP valSEXP, SEXP ptrSEXP, SEXP rel_epsSEXP, SEXP max_itSEXP, SEXP n_threadsSEXP, SEXP c1SEXP, SEXP c2SEXP, SEXP quad_ruleSEXP, SEXP cache_expansionsSEXP, SEXP gr_tolSEXP, SEXP gh_quad_ruleSEXP) {
+NumericVector opt_priv(NumericVector val, SEXP ptr, double const rel_eps, unsigned const max_it, unsigned const n_threads, double const c1, double const c2, List quad_rule, bool const cache_expansions, double const gr_tol, int const gh_order);
+RcppExport SEXP _VAJointSurv_opt_priv(SEXP valSEXP, SEXP ptrSEXP, SEXP rel_epsSEXP, SEXP max_itSEXP, SEXP n_threadsSEXP, SEXP c1SEXP, SEXP c2SEXP, SEXP quad_ruleSEXP, SEXP cache_expansionsSEXP, SEXP gr_tolSEXP, SEXP gh_orderSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< NumericVector >::type val(valSEXP);
@@ -153,14 +153,14 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< List >::type quad_rule(quad_ruleSEXP);
     Rcpp::traits::input_parameter< bool const >::type cache_expansions(cache_expansionsSEXP);
     Rcpp::traits::input_parameter< double const >::type gr_tol(gr_tolSEXP);
-    Rcpp::traits::input_parameter< List >::type gh_quad_rule(gh_quad_ruleSEXP);
-    rcpp_result_gen = Rcpp::wrap(opt_priv(val, ptr, rel_eps, max_it, n_threads, c1, c2, quad_rule, cache_expansions, gr_tol, gh_quad_rule));
+    Rcpp::traits::input_parameter< int const >::type gh_order(gh_orderSEXP);
+    rcpp_result_gen = Rcpp::wrap(opt_priv(val, ptr, rel_eps, max_it, n_threads, c1, c2, quad_rule, cache_expansions, gr_tol, gh_order));
     return rcpp_result_gen;
 END_RCPP
 }
 // joint_ms_opt_lb
-List joint_ms_opt_lb(NumericVector val, SEXP ptr, double const rel_eps, unsigned const max_it, unsigned const n_threads, double const c1, double const c2, bool const use_bfgs, unsigned const trace, double const cg_tol, bool const strong_wolfe, size_t const max_cg, unsigned const pre_method, List quad_rule, Rcpp::IntegerVector mask, bool const cache_expansions, bool const only_markers, double const gr_tol, List gh_quad_rule);
-RcppExport SEXP _VAJointSurv_joint_ms_opt_lb(SEXP valSEXP, SEXP ptrSEXP, SEXP rel_epsSEXP, SEXP max_itSEXP, SEXP n_threadsSEXP, SEXP c1SEXP, SEXP c2SEXP, SEXP use_bfgsSEXP, SEXP traceSEXP, SEXP cg_tolSEXP, SEXP strong_wolfeSEXP, SEXP max_cgSEXP, SEXP pre_methodSEXP, SEXP quad_ruleSEXP, SEXP maskSEXP, SEXP cache_expansionsSEXP, SEXP only_markersSEXP, SEXP gr_tolSEXP, SEXP gh_quad_ruleSEXP) {
+List joint_ms_opt_lb(NumericVector val, SEXP ptr, double const rel_eps, unsigned const max_it, unsigned const n_threads, double const c1, double const c2, bool const use_bfgs, unsigned const trace, double const cg_tol, bool const strong_wolfe, size_t const max_cg, unsigned const pre_method, List quad_rule, Rcpp::IntegerVector mask, bool const cache_expansions, bool const only_markers, double const gr_tol, int const gh_order);
+RcppExport SEXP _VAJointSurv_joint_ms_opt_lb(SEXP valSEXP, SEXP ptrSEXP, SEXP rel_epsSEXP, SEXP max_itSEXP, SEXP n_threadsSEXP, SEXP c1SEXP, SEXP c2SEXP, SEXP use_bfgsSEXP, SEXP traceSEXP, SEXP cg_tolSEXP, SEXP strong_wolfeSEXP, SEXP max_cgSEXP, SEXP pre_methodSEXP, SEXP quad_ruleSEXP, SEXP maskSEXP, SEXP cache_expansionsSEXP, SEXP only_markersSEXP, SEXP gr_tolSEXP, SEXP gh_orderSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< NumericVector >::type val(valSEXP);
@@ -181,8 +181,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< bool const >::type cache_expansions(cache_expansionsSEXP);
     Rcpp::traits::input_parameter< bool const >::type only_markers(only_markersSEXP);
     Rcpp::traits::input_parameter< double const >::type gr_tol(gr_tolSEXP);
-    Rcpp::traits::input_parameter< List >::type gh_quad_rule(gh_quad_ruleSEXP);
-    rcpp_result_gen = Rcpp::wrap(joint_ms_opt_lb(val, ptr, rel_eps, max_it, n_threads, c1, c2, use_bfgs, trace, cg_tol, strong_wolfe, max_cg, pre_method, quad_rule, mask, cache_expansions, only_markers, gr_tol, gh_quad_rule));
+    Rcpp::traits::input_parameter< int const >::type gh_order(gh_orderSEXP);
+    rcpp_result_gen = Rcpp::wrap(joint_ms_opt_lb(val, ptr, rel_eps, max_it, n_threads, c1, c2, use_bfgs, trace, cg_tol, strong_wolfe, max_cg, pre_method, quad_rule, mask, cache_expansions, only_markers, gr_tol, gh_order));
     return rcpp_result_gen;
 END_RCPP
 }

@@ -22,18 +22,26 @@ set_n_check_quad_rule <- function(quad_rule){
   quad_rule
 }
 
-set_n_check_gh_quad_rule <- function(quad_rule){
-  if(is.null(quad_rule))
-    quad_rule <- list(node = c(-1.65068012388578, -0.52464762327529, 0.52464762327529, 1.65068012388578),
-                      weight = c(0.0813128354472451, 0.804914090005513, 0.804914090005512, 0.0813128354472453))
+resolve_gh_order <- function(gh_order, gh_quad_rule, default){
+  if(!is.null(x = gh_quad_rule)){
+    if(!is.null(x = gh_order))
+      stop("Supply only one of gh_order and gh_quad_rule")
+    stopifnot(is.list(x = gh_quad_rule),
+              is.numeric(x = gh_quad_rule$node),
+              is.numeric(x = gh_quad_rule$weight),
+              all(is.finite(x = gh_quad_rule$node)),
+              all(is.finite(x = gh_quad_rule$weight)),
+              length(x = gh_quad_rule$node) == length(x = gh_quad_rule$weight))
+    gh_order <- length(x = gh_quad_rule$node)
+  } else if(is.null(x = gh_order))
+    gh_order <- default
 
-  with(quad_rule,
-       stopifnot(is.list(quad_rule),
-                 is.numeric(node), all(is.finite(node)),
-                 is.numeric(weight), all(is.finite(weight)),
-                 length(node) == length(weight)))
-
-  quad_rule
+  if(!is.numeric(x = gh_order) || length(x = gh_order) != 1L ||
+     !is.null(x = dim(x = gh_order)) || !is.finite(x = gh_order) ||
+     gh_order < 1 || gh_order > .Machine$integer.max ||
+     gh_order != floor(x = gh_order))
+    stop("gh_order must be a positive integer")
+  as.integer(x = gh_order)
 }
 
 check_n_threads <- function(object, n_threads){
@@ -56,13 +64,14 @@ check_n_threads <- function(object, n_threads){
 #' Caching uses more memory. It can save time for spline terms such as
 #' \code{\link{ns_term}} and \code{\link{bs_term}}. With more threads, caching
 #' can increase computation time.
-#' @param gh_quad_rule list with two numeric vectors called node and weight
-#' with Gauss–Hermite quadrature nodes and weights to handle delayed entry.
-#' A low number of quadrature nodes and weights is used when \code{NULL} is
-#' passed.
-#' This seems to work well when delayed entry happens at time with large
-#' marginal survival probabilities. The nodes and weights can be obtained e.g.
-#' from \code{fastGHQuad::gaussHermiteData}.
+#' @param gh_order Positive integer. Set the number of Gauss–Hermite nodes
+#' per dimension for delayed entry. By default, \code{joint_ms_ptr()} uses
+#' four nodes. Other functions use the order stored in \code{object}.
+#' @param gh_quad_rule For compatibility, supply a list with numeric vectors
+#' \code{node} and \code{weight} of the same length instead of \code{gh_order}.
+#' Only their length sets the order. The package uses the nodes and weights
+#' from \pkg{quadLik} and ignores the supplied values. If you explicitly
+#' set \code{gh_quad_rule = NULL} and omit \code{gh_order}, the order is four.
 #'
 #' @param ders a \code{\link{list}} of \code{\link{list}}s with
 #' \code{\link{integer}} vectors for how
@@ -115,7 +124,7 @@ check_n_threads <- function(object, n_threads){
 joint_ms_ptr <- function(markers = list(), survival_terms = list(),
                          max_threads = 1L, quad_rule = NULL,
                          cache_expansions = TRUE, gh_quad_rule = NULL,
-                         ders = NULL){
+                         ders = NULL, gh_order = NULL){
   stopifnot(
     length(max_threads) == 1, max_threads > 0,
     is.logical(cache_expansions), length(cache_expansions) == 1)
@@ -131,7 +140,14 @@ joint_ms_ptr <- function(markers = list(), survival_terms = list(),
     stopifnot(all(sapply(survival_terms, inherits, "surv_term")))
 
   quad_rule <- set_n_check_quad_rule(quad_rule)
-  gh_quad_rule <- set_n_check_gh_quad_rule(gh_quad_rule)
+  gh_order <- resolve_gh_order(gh_order = gh_order, gh_quad_rule = gh_quad_rule,
+                               default = 4L)
+  # Keep the original Gauss-Hermite scale for callers that inspect the rule.
+  if(is.null(x = gh_quad_rule)){
+    rule <- quadLik::hermite_rule(order = gh_order)
+    gh_quad_rule <- list(node = rule$x / sqrt(x = 2),
+                         weight = rule$w * sqrt(x = pi))
+  }
 
   if(is.null(ders)) ders <- replicate(length(survival_terms),
                                       replicate(length(markers), 0L,
@@ -233,7 +249,7 @@ joint_ms_ptr <- function(markers = list(), survival_terms = list(),
   out <- structure(
     list(param_names = param_names, indices = indices, ptr = ptr,
          start_val = start_val, max_threads = max_threads,
-         quad_rule = quad_rule, gh_quad_rule = gh_quad_rule,
+         quad_rule = quad_rule, gh_quad_rule = gh_quad_rule, gh_order = gh_order,
          n_lb_terms = joint_ms_n_terms(ptr),
          cache_expansions = cache_expansions, ids = ids,
          markers = markers, survival_terms = survival_terms,
@@ -413,11 +429,13 @@ joint_ms_start_val <- function(
   strong_wolfe = TRUE, max_cg = 0, pre_method = 3L,
   quad_rule = object$quad_rule, mask = integer(),
   cache_expansions = object$cache_expansions, gr_tol = -1,
-  gh_quad_rule = object$gh_quad_rule){
+  gh_quad_rule = NULL, gh_order = NULL){
   stopifnot(inherits(object, "joint_ms"))
 
   quad_rule <- set_n_check_quad_rule(quad_rule)
-  gh_quad_rule <- set_n_check_gh_quad_rule(gh_quad_rule)
+  gh_order <- resolve_gh_order(
+    gh_order = gh_order, gh_quad_rule = gh_quad_rule,
+    default = if(missing(gh_quad_rule)) object$gh_order else 4L)
   check_n_threads(object, n_threads)
   stopifnot(is.integer(mask), all(mask >= 0 & mask < length(par)))
 
@@ -486,7 +504,7 @@ joint_ms_start_val <- function(
       val = x, ptr = object$ptr, rel_eps = rel_eps,
       max_it = max_it, n_threads = n_threads, c1 = c1, c2 = c2,
       quad_rule = quad_rule, cache_expansions = cache_expansions,
-      gr_tol = gr_tol, gh_quad_rule = gh_quad_rule)
+      gr_tol = gr_tol, gh_order = gh_order)
 
     # this may lead to semi-definite covariance matrices. We ad-hock adjust
     # these which may help
@@ -533,7 +551,7 @@ joint_ms_start_val <- function(
                            quad_rule = quad_rule, mask = mask,
                            cache_expansions = cache_expansions,
                            only_markers = TRUE, gr_tol = gr_tol,
-                           gh_quad_rule = gh_quad_rule)
+                           gh_order = gh_order)
 
     if(NCOL(vcov_surv))
       res$par <- do_opt_priv(res$par)
@@ -542,7 +560,8 @@ joint_ms_start_val <- function(
       res$par,
       value = joint_ms_lb(
         object = object, par = res$par, n_threads = n_threads,
-        quad_rule = quad_rule, cache_expansions = cache_expansions),
+        quad_rule = quad_rule, cache_expansions = cache_expansions,
+        gh_order = gh_order),
       conv = res$conv)
   }
 
@@ -608,16 +627,18 @@ joint_ms_start_val <- function(
 joint_ms_lb <- function(object, par, n_threads = object$max_threads,
                         quad_rule = object$quad_rule,
                         cache_expansions = object$cache_expansions,
-                        gh_quad_rule = object$gh_quad_rule){
+                        gh_quad_rule = NULL, gh_order = NULL){
   stopifnot(inherits(object, "joint_ms"))
 
   quad_rule <- set_n_check_quad_rule(quad_rule)
   check_n_threads(object, n_threads)
-  gh_quad_rule <- set_n_check_gh_quad_rule(gh_quad_rule)
+  gh_order <- resolve_gh_order(
+    gh_order = gh_order, gh_quad_rule = gh_quad_rule,
+    default = if(missing(gh_quad_rule)) object$gh_order else 4L)
 
   joint_ms_eval_lb(val = par, ptr = object$ptr, n_threads = n_threads,
                    quad_rule = quad_rule, cache_expansions = cache_expansions,
-                   gh_quad_rule = gh_quad_rule)
+                   gh_order = gh_order)
 }
 
 #' @rdname joint_ms_lb
@@ -629,16 +650,18 @@ joint_ms_lb <- function(object, par, n_threads = object$max_threads,
 joint_ms_lb_gr <- function(object, par, n_threads = object$max_threads,
                            quad_rule = object$quad_rule,
                            cache_expansions = object$cache_expansions,
-                           gh_quad_rule = object$gh_quad_rule){
+                           gh_quad_rule = NULL, gh_order = NULL){
   stopifnot(inherits(object, "joint_ms"))
 
   quad_rule <- set_n_check_quad_rule(quad_rule)
-  gh_quad_rule <- set_n_check_gh_quad_rule(gh_quad_rule)
+  gh_order <- resolve_gh_order(
+    gh_order = gh_order, gh_quad_rule = gh_quad_rule,
+    default = if(missing(gh_quad_rule)) object$gh_order else 4L)
   check_n_threads(object, n_threads)
 
   joint_ms_eval_lb_gr(val = par, ptr = object$ptr, n_threads = n_threads,
                       quad_rule = quad_rule, cache_expansions = cache_expansions,
-                      gh_quad_rule = gh_quad_rule)
+                      gh_order = gh_order)
 }
 
 #' Computes the Hessian
@@ -712,16 +735,18 @@ joint_ms_hess <- function(
   object, par, quad_rule = object$quad_rule,
   cache_expansions = object$cache_expansions, eps = 1e-4, scale = 2,
   tol = .Machine$double.eps^(3/5), order = 4L,
-  gh_quad_rule = object$gh_quad_rule){
+  gh_quad_rule = NULL, gh_order = NULL){
   stopifnot(inherits(object, "joint_ms"))
 
   quad_rule <- set_n_check_quad_rule(quad_rule)
-  gh_quad_rule <- set_n_check_gh_quad_rule(gh_quad_rule)
+  gh_order <- resolve_gh_order(
+    gh_order = gh_order, gh_quad_rule = gh_quad_rule,
+    default = if(missing(gh_quad_rule)) object$gh_order else 4L)
 
   res <- .joint_ms_hess(val = par, ptr = object$ptr, quad_rule =  quad_rule,
                         cache_expansions = cache_expansions, eps = eps,
                         scale = scale, tol = tol, order = order,
-                        gh_quad_rule = gh_quad_rule)
+                        gh_order = gh_order)
 
   # try to compute
   is_global <- 1:(object$indices$va_params_start - 1L)
@@ -753,6 +778,7 @@ joint_ms_hess <- function(
 #' \item{\code{counts}}{integer vector with the function counts and the number
 #' of conjugate gradient iterations. See \code{\link[psqn]{psqn}}.}
 #' \item{\code{convergence}}{logical for whether the optimization converged.}
+#' \item{\code{gh_order}}{Gauss–Hermite order used for the fit.}
 #'
 #' @examples
 #' \donttest{# load in the data
@@ -807,10 +833,12 @@ joint_ms_opt <- function(
   trace = 0L, cg_tol = .5, strong_wolfe = TRUE, max_cg = 0L,
   pre_method = 3L, quad_rule = object$quad_rule, mask = integer(),
   cache_expansions = object$cache_expansions, gr_tol = -1,
-  gh_quad_rule = object$gh_quad_rule){
+  gh_quad_rule = NULL, gh_order = NULL){
   stopifnot(inherits(object, "joint_ms"))
   quad_rule <- set_n_check_quad_rule(quad_rule)
-  gh_quad_rule <- set_n_check_gh_quad_rule(gh_quad_rule)
+  gh_order <- resolve_gh_order(
+    gh_order = gh_order, gh_quad_rule = gh_quad_rule,
+    default = if(missing(gh_quad_rule)) object$gh_order else 4L)
   check_n_threads(object, n_threads)
   stopifnot(is.integer(mask), all(mask >= 0 & mask < length(par)))
 
@@ -822,7 +850,8 @@ joint_ms_opt <- function(
                          mask = mask,
                          cache_expansions = cache_expansions,
                          only_markers = FALSE, gr_tol = gr_tol,
-                         gh_quad_rule = gh_quad_rule)
+                         gh_order = gh_order)
+  fit$gh_order <- gh_order
   if(!fit$convergence)
     warning(sprintf("Fit did not converge but returned with code %d. Perhaps increase the maximum number of iterations",
                     fit$info))
@@ -935,6 +964,9 @@ joint_ms_format <- function(object, par = object$start_val){
 #'
 #' @inheritParams joint_ms_opt
 #' @param opt_out maximum lower bound estimator from \code{\link{joint_ms_opt}}.
+#' @param gh_order Gauss–Hermite order for delayed entry. The profile uses
+#' the order from \code{opt_out}. For older fits that do not store the order,
+#' supply the order used for the fit or omit it to use the model order.
 #' @param which_prof index of the parameter to profile.
 #' @param delta numeric scalar greater than zero for the initial step size.
 #' Steps are made of size \code{2^(iteration - 1) * delta}. A guess of the
@@ -1036,7 +1068,7 @@ joint_ms_profile <- function(
   c2 = 0.9, use_bfgs = TRUE, trace = 0L, cg_tol = 0.5, strong_wolfe = TRUE,
   max_cg = 0L, pre_method = 3L, quad_rule = object$quad_rule, verbose = TRUE,
   mask = integer(), cache_expansions = object$cache_expansions,
-  gr_tol = -1, hess = NULL){
+  gr_tol = -1, hess = NULL, gh_order = opt_out$gh_order){
   stopifnot(is.integer(which_prof), length(which_prof) == 1L,
             which_prof >= 1L, which_prof <= length(opt_out$par),
             is.numeric(delta), is.finite(delta), length(delta) == 1,
@@ -1045,6 +1077,12 @@ joint_ms_profile <- function(
             level > 0, level < 1,
             opt_out$convergence,
             is.null(hess) || (is.list(hess) && !is.null(hess$hessian_all)))
+
+  # The maximum and the constrained fits must use the same approximation.
+  gh_order <- resolve_gh_order(gh_order = gh_order, gh_quad_rule = NULL,
+                               default = object$gh_order)
+  if(!is.null(x = opt_out$gh_order) && gh_order != opt_out$gh_order)
+    stop("gh_order must match the order used for the fit")
 
   # setup
   mask <- unique(c(mask, which_prof - 1L))
@@ -1083,7 +1121,8 @@ joint_ms_profile <- function(
       n_threads = n_threads, c1 = c1, c2 = c2, use_bfgs = use_bfgs,
       trace = trace, cg_tol = cg_tol, strong_wolfe = strong_wolfe,
       max_cg = max_cg, pre_method = pre_method, quad_rule = quad_rule,
-      mask = mask, cache_expansions = cache_expansions, gr_tol = gr_tol)
+      mask = mask, cache_expansions = cache_expansions, gr_tol = gr_tol,
+      gh_order = gh_order)
     if(!fit$convergence)
       stop(sprintf("Fit did not converge but returned with code %d. Perhaps increase the maximum number of iterations",
                    fit$info))

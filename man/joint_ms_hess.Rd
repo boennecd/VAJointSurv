@@ -13,7 +13,8 @@ joint_ms_hess(
   scale = 2,
   tol = .Machine$double.eps^(3/5),
   order = 4L,
-  gh_quad_rule = object$gh_quad_rule
+  gh_quad_rule = NULL,
+  gh_order = NULL
 )
 }
 \arguments{
@@ -33,13 +34,15 @@ can increase computation time.}
 \item{eps, scale, tol, order}{parameter to pass to psqn. See
 \code{\link[psqn]{psqn_hess}}.}
 
-\item{gh_quad_rule}{list with two numeric vectors called node and weight
-with Gauss–Hermite quadrature nodes and weights to handle delayed entry.
-A low number of quadrature nodes and weights is used when \code{NULL} is
-passed.
-This seems to work well when delayed entry happens at time with large
-marginal survival probabilities. The nodes and weights can be obtained e.g.
-from \code{fastGHQuad::gaussHermiteData}.}
+\item{gh_quad_rule}{For compatibility, supply a list with numeric vectors
+\code{node} and \code{weight} of the same length instead of \code{gh_order}.
+Only their length sets the order. The package uses the nodes and weights
+from \pkg{quadLik} and ignores the supplied values. If you explicitly
+set \code{gh_quad_rule = NULL} and omit \code{gh_order}, the order is four.}
+
+\item{gh_order}{Positive integer. Set the number of Gauss–Hermite nodes
+per dimension for delayed entry. By default, \code{joint_ms_ptr()} uses
+four nodes. Other functions use the order stored in \code{object}.}
 }
 \value{
 A list with the following two Hessian matrices:
